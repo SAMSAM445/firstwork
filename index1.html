@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAMSAM SWEET P</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#ff6b35,#ffb347);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:800px;
+    background:#fff;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    color:#ff6b35;
+    margin-bottom:20px;
+}
+
+.form-group{
+    margin-bottom:15px;
+}
+
+label{
+    display:block;
+    margin-bottom:5px;
+    font-weight:bold;
+}
+
+input, select{
+    width:100%;
+    padding:12px;
+    border:2px solid #ddd;
+    border-radius:10px;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    border:none;
+    background:#ff6b35;
+    color:white;
+    font-size:18px;
+    border-radius:10px;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+.summary{
+    display:none;
+    margin-top:20px;
+    background:#f4f4f4;
+    padding:20px;
+    border-radius:10px;
+}
+
+.total{
+    color:green;
+    font-size:24px;
+    font-weight:bold;
+}
+
+.history{
+    margin-top:20px;
+    background:#eee;
+    padding:15px;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🍔 SAMSAM SWEET P</h1>
+
+<div class="form-group">
+<label>Name</label>
+<input type="text" id="name">
+</div>
+
+<div class="form-group">
+<label>Location</label>
+<input type="text" id="location">
+</div>
+
+<div class="form-group">
+<label>Phone</label>
+<input type="text" id="phone">
+</div>
+
+<div class="form-group">
+<label>Food</label>
+<select id="food" multiple size="5">
+<option value="2500">Burger - ₦2,500</option>
+<option value="3500">Pizza - ₦3,500</option>
+<option value="1500">Shawarma - ₦1,500</option>
+<option value="5000">Chicken Combo - ₦5,000</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>Quantity</label>
+<input type="number" id="qty" value="1" min="1">
+</div>
+
+<button onclick="placeOrder()">Place Order</button>
+
+<div class="summary" id="summary">
+<h2>Order Summary</h2>
+<p id="out"></p>
+</div>
+
+<h2 style="margin-top:20px;">📦 Order History</h2>
+<div class="history" id="history"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<script>
+emailjs.init("zWfXjm20IMjHwI");
+
+function loadHistory(){
+    let history = JSON.parse(localStorage.getItem("orders")) || [];
+    let box = document.getElementById("history");
+    box.innerHTML = "";
+
+    history.forEach((o, i) => {
+        box.innerHTML += `
+        <p><b>${i+1}.</b> ${o.name} ordered ${o.foods} = ₦${o.total}</p>
+        `;
+    });
+}
+
+function placeOrder(){
+
+    let name = document.getElementById("name").value;
+    let location = document.getElementById("location").value;
+    let phone = document.getElementById("phone").value;
+    let qty = Number(document.getElementById("qty").value);
+
+    let foodSelect = document.getElementById("food");
+
+    let foods = [];
+    let total = 0;
+
+    for(let opt of foodSelect.options){
+        if(opt.selected){
+            foods.push(opt.text);
+            total += Number(opt.value);
+        }
+    }
+
+    total = total * qty;
+
+    let order = {
+        name,
+        location,
+        phone,
+        foods: foods.join(", "),
+        total
+    };
+
+    // SHOW
+    document.getElementById("summary").style.display = "block";
+    document.getElementById("out").innerHTML =
+        `${name} ordered ${order.foods} <br>Total: ₦${total}`;
+
+    // SAVE HISTORY
+    let history = JSON.parse(localStorage.getItem("orders")) || [];
+    history.push(order);
+    localStorage.setItem("orders", JSON.stringify(history));
+    loadHistory();
+
+    // EMAIL
+    emailjs.send("service_7vpkavd", "template_5n32h3e", {
+        customer_name: name,
+        phone: phone,
+        location: location,
+        foods: order.foods,
+        quantity: qty,
+        total: total
+    });
+
+    // WHATSAPP ADMIN
+    let adminNumber = "2348068231037"; // Nigeria format (NO + sign)
+    let message =
+`NEW ORDER 🔥
+Name: ${name}
+Phone: ${phone}
+Location: ${location}
+Food: ${order.foods}
+Total: ₦${total}`;
+
+    let url = `https://wa.me/${adminNumber}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank");
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
